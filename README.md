@@ -5,7 +5,7 @@
 - [1. Identificação do projeto](#1-identificação-do-projeto)
 - [2. Funcionalidades](#2-funcionalidades)
 - [3. Arquitetura](#3-arquitetura)
-- [4. Modelagem elétrica e hardware](#4-modelagem-elétrica-e-hardware)
+- [4. Modelagem elétrica, hardware e eficiência energética](#4-modelagem-elétrica-hardware-e-eficiência-energética)
 - [5. Uso de IA](#5-uso-de-ia)
 - [6. Como preparar e testar o projeto](#6-como-preparar-e-testar-o-projeto)
 - [7. Como contribuir](#7-como-contribuir)
@@ -26,14 +26,15 @@
 
 | Funcionalidade | Situação no repositório |
 |---|---|
-| Acondicionamento semanal separado (SEG–DOM) | Protótipo físico com 7 compartimentos e 7 LEDs individuais (5 para dias úteis + 2 para fim de semana). |
-| Alerta de hora, medicamento e dosagem | Implementado em `medbox_7dias.ino` com sinalização visual (LED piscando 8 s + fixo), sonora (buzzer alternado 0,5 s) e textual no OLED 0,96". |
-| Cadastro de prescrição via interface física | Navegação no display OLED 128×64 com 3 botões táteis (`MENU`, `AVANÇAR/+`, `CONFIRMAR`). |
-| Cadastro e sincronização via Wi-Fi | Servidor web embarcado no ESP32 em modo Access Point (`MedBox_UFPA` / `http://192.168.4.1`). |
-| Alerta de repetição indevida | Bloqueio lógico via botão `CONFIRMAR` fora do horário ou para dose já confirmada no dia. |
-| Alerta de esquecimento | Disparo após expiração da janela de tolerância com registro de ocorrências e bipe acelerado. |
-| Controle de estoque e fim da rotina | Decremento automático a cada confirmação, com avisos de estoque baixo ($\le 2$), sem estoque e fim do tratamento. |
-| Detecção elétrica de abertura (divisor resistivo) | Modelada analiticamente e validada em simulação no Wokwi (`simulation/wokwi-esp32/`); opção de projeto para versão comercial. |
+| Acondicionamento semanal / por horário | Protótipo físico com 7 compartimentos e 7 LEDs individuais (5 verdes para dias úteis / CX 1–5 e 2 amarelos para fim de semana / CX 6–7). |
+| Alerta em duas fases (visual + sonoro) | LED pisca por 6 s sincronizado com o buzzer; após 6 s, o LED fica aceso fixo e o buzzer alterna para lembrete suave (`bip-bip` a cada 4,5 s) até confirmação. |
+| Botão único `OK` com dupla conferência | 1º clique em `D13` silencia o buzzer mantendo o LED aceso para conferência visual; 2º clique apaga o LED e registra a dose (estratégia Poka-Yoke sem sensores de tampa). |
+| Painel Wi-Fi local com login | Servidor embarcado em Access Point (`MedBox_UFPA` / `http://192.168.4.1`, login `admin` / `1234`) com sincronização de dia/hora em 1 clique. |
+| Dois modos de operação | Alternância pelo site entre **Modo Semanal (`SEG–DOM`)** e **Modo Horários Personalizados (`CX 1–CX 7`)**. |
+| Recomendação de capacidade por tamanho | Validação dinâmica no site indicando o limite recomendado por caixa: Pequeno (até 10), Médio (até 6) e Grande/Cápsula (até 3). |
+| Modo Suspensão (Eco) e gestão térmica | Desliga OLED e rádio Wi-Fi e reduz CPU para 40 MHz (manual pelo site ou automático após 3 min), mantendo relógio e alarmes 100% ativos; acorda no alarme ou com 1 clique em `OK`. |
+| Alertas de segurança e estoque | Controle de repetição indevida, esquecimento (após 60 s), estoque baixo (≤ 2), sem estoque e fim da rotina. |
+| Detecção elétrica de abertura (simulação) | Malha de divisor de tensão resistivo modelada e validada no Wokwi (`simulation/wokwi-esp32/`). |
 
 ---
 
@@ -41,9 +42,9 @@
 
 O sistema é dividido em três camadas principais:
 
-- **HARDWARE (`ESP32 + Periféricos`):** alimentação em 3,3 V, display OLED 0,96" SSD1306 via barramento I2C, 7 LEDs indicadores com resistores limitadores individuais, buzzer ativo e 3 botões em configuração `INPUT_PULLUP` interno.
-- **FIRMWARE (`src/medbox_7dias/`):** máquina de estados finitos (FSM) não bloqueante gerenciando os estados `STANDBY`, `MENU_CADASTRO`, `ALERTA_HORA`, `CONFIRMADO`, `REPETICAO` e `ESQUECIMENTO`.
-- **INTERFACE WEB (`WebServer`):** página HTML embarcada servida localmente pelo próprio ESP32 em modo Access Point, dispensando acesso à internet para cadastro de medicamentos, testes e sincronização de data/hora pelo celular.
+- **HARDWARE (`ESP32 + Periféricos`):** alimentação em 3,3 V, display OLED 0,96" SSD1306 via barramento I2C, 7 LEDs indicadores com resistores limitadores individuais, buzzer ativo e 1 botão tátil (`OK`) em configuração `INPUT_PULLUP` interno.
+- **FIRMWARE (`src/medbox_7dias/`):** máquina de estados finitos (FSM) não bloqueante gerenciando os estados `STANDBY`, `SUSPENSAO`, `ALERTA_HORA`, `CONFERENCIA_VISUAL`, `CONFIRMADO`, `REPETICAO` e `ESQUECIMENTO`.
+- **INTERFACE WEB (`WebServer`):** painel HTML embarcado com autenticação servido localmente pelo ESP32 em modo Access Point, dispensando acesso à internet para cadastro, escolha de modo, testes, suspensão e sincronização de relógio.
 
 ![Arquitetura do MedBox](.github/01-arquitetura-medbox.png)
 
@@ -51,18 +52,16 @@ O sistema é dividido em três camadas principais:
 
 | Pino ESP32 | Tipo | Subsistema | Ligação |
 |---|---|---|---|
-| `3V3` / `GND` | Alimentação | Barramento principal | Alimenta o OLED (`VCC`/`GND`) e referência comum dos LEDs, buzzer e botões |
+| `3V3` / `GND` | Alimentação | Barramento principal | Alimenta o OLED (`VCC`/`GND`) e referência comum dos LEDs, buzzer e botão |
 | `D21` (`SDA`) / `D22` (`SCL`) | I2C | Display OLED 0,96" (`0x3C`) | Comunicação serial síncrona com a IHM |
-| `D32`, `D33`, `D25`, `D26`, `D14` | Saída Digital | LEDs `SEG` a `SEX` (5 un.) | Cada LED em série com resistor limitador de `240 Ω` (`237 Ω` medido) |
-| `D19`, `D18` | Saída Digital | LEDs `SÁB` e `DOM` (2 un.) | Cada LED em série com resistor limitador de `240 Ω` (`237 Ω` medido) |
-| `D27` | Saída Digital | Buzzer ativo 3,3 V | Acionamento intermitente (0,5 s ON / 0,5 s OFF) |
-| `D16` | Entrada (`INPUT_PULLUP`) | Botão `MENU / VOLTAR` | Abre e fecha o cadastro pelo OLED |
-| `D17` | Entrada (`INPUT_PULLUP`) | Botão `AVANÇAR / +` | Navega pelos dias/campos; segurar 1,5 s dispara alarme de demonstração |
-| `D13` | Entrada (`INPUT_PULLUP`) | Botão `CONFIRMAR / PARAR` | Confirma cadastro, silencia o alarme ativo e registra tomada da dose |
+| `D32`, `D33`, `D25`, `D26`, `D14` | Saída Digital | 5 LEDs verdes (`SEG–SEX` / `CX 1–5`) | Cada LED em série com resistor limitador de 240 Ω (237 Ω medido) |
+| `D19`, `D18` | Saída Digital | 2 LEDs amarelos (`SÁB–DOM` / `CX 6–7`) | Cada LED em série com resistor limitador de 240 Ω (237 Ω medido) |
+| `D27` | Saída Digital | Buzzer ativo 3,3 V | Alarme sincronizado (6 s) + lembrete suave intermitente |
+| `D13` | Entrada (`INPUT_PULLUP`) | Botão único `OK` | Clique curto acorda/confirma dose; segurar 2 s dispara alarme de demonstração |
 
 ---
 
-## 4. Modelagem elétrica e hardware
+## 4. Modelagem elétrica, hardware e eficiência energética
 
 ### Dimensionamento dos LEDs (LMK em $V_{GPIO} = 3{,}30\text{ V}$)
 
@@ -70,6 +69,13 @@ Para LEDs difusos ($V_{LED} \approx 2{,}00\text{ V}$) e resistor comercial de $R
 
 - **Corrente real de condução:** $I_{LED} = \frac{3{,}30 - 2{,}00}{237} \approx 5{,}49\text{ mA}$ (abaixo do limite seguro de 12 mA por GPIO do ESP32).
 - **Potência dissipada no resistor:** $P_{R} = R \cdot I_{LED}^2 \approx 7{,}14\text{ mW}$ (ampla margem térmica para resistores de 1/4 W).
+
+### Otimização térmica e Modo Suspensão (Eco)
+
+Para reduzir a corrente total e o aquecimento do regulador linear de 3,3 V da placa:
+
+- **Operação normal (acordado):** clock da CPU reduzido de 240 MHz para 80 MHz, potência de transmissão Wi-Fi limitada a 8,5 dBm e pausas de escalonamento (`delay(10)`) no loop principal.
+- **Modo Suspensão (Eco):** corte físico do painel OLED (`SSD1306_DISPLAYOFF`), desligamento do rádio Wi-Fi (`WIFI_OFF`) e redução da CPU para 40 MHz, preservando integralmente o relógio interno e o disparo automático dos 7 alarmes.
 
 ### Simulação de detecção de compartimentos (`simulation/wokwi-esp32/`)
 
@@ -119,7 +125,10 @@ Antes de subir o firmware completo, valide o hardware na ordem abaixo em **Ferra
 2. Conecte um celular ou notebook à rede Wi-Fi gerada pelo ESP32:
    - **SSID:** `MedBox_UFPA`
    - **Senha:** `12345678`
-3. Acesse **`http://192.168.4.1`** no navegador para sincronizar dia/hora, cadastrar medicamentos ou acionar testes de alarme.
+3. Acesse **`http://192.168.4.1`** no navegador e faça login:
+   - **Usuário:** `admin`
+   - **Senha:** `1234`
+4. Sincronize dia/hora, escolha entre **Modo Semanal** ou **Horários Personalizados**, cadastre os medicamentos e utilize o botão **Modo Suspensão (Eco)** sempre que quiser desligar tela e Wi-Fi mantendo os alarmes ativos.
 
 ---
 
@@ -130,7 +139,7 @@ Repositório voltado à organização interna do firmware, testes de bancada, si
 ### Onde organizar cada arquivo
 
 - `src/medbox_7dias/` — código principal que vai gravado no ESP32.
-- `tests/` — códigos isolados para validar componentes na bancada (LEDs, buzzer, OLED, botões) antes de levar para o firmware principal.
+- `tests/` — códigos isolados para validar componentes na bancada (LEDs, buzzer, OLED, botão) antes de levar para o firmware principal.
 - `simulation/wokwi-esp32/` — arquivos do circuito e código da simulação no Wokwi.
 - `docs/` — relatórios em PDF e materiais de apresentação.
 - `.github/` — prints do Wokwi e fotos da montagem usados no README.
