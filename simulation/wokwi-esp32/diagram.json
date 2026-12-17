@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "author": "Untitled - MedBox UFPA",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 120, "left": 20, "attrs": {} },
+    { "type": "board-ssd1306", "id": "oled1", "top": -110, "left": 10, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": -100, "left": -130, "attrs": { "volume": "0.5" } },
+    { "type": "wokwi-resistor", "id": "r_bz", "top": 20, "left": -120, "rotate": 90, "attrs": { "value": "220" } },
+
+    { "type": "wokwi-led", "id": "led1", "top": -10, "left": 190, "attrs": { "color": "red", "label": "G1" } },
+    { "type": "wokwi-led", "id": "led2", "top": -10, "left": 260, "attrs": { "color": "yellow", "label": "G2" } },
+    { "type": "wokwi-led", "id": "led3", "top": -10, "left": 330, "attrs": { "color": "green", "label": "G3" } },
+    { "type": "wokwi-led", "id": "led4", "top": -10, "left": 400, "attrs": { "color": "blue", "label": "G4" } },
+
+    { "type": "wokwi-resistor", "id": "r_led1", "top": 60, "left": 175, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_led2", "top": 60, "left": 245, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_led3", "top": 60, "left": 315, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_led4", "top": 60, "left": 385, "rotate": 90, "attrs": { "value": "220" } },
+
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": 130, "left": 180, "attrs": { "color": "red", "label": "GAVETA 1" } },
+    { "type": "wokwi-pushbutton", "id": "btn2", "top": 130, "left": 250, "attrs": { "color": "yellow", "label": "GAVETA 2" } },
+    { "type": "wokwi-pushbutton", "id": "btn3", "top": 130, "left": 320, "attrs": { "color": "green", "label": "GAVETA 3" } },
+    { "type": "wokwi-pushbutton", "id": "btn4", "top": 130, "left": 390, "attrs": { "color": "blue", "label": "GAVETA 4" } },
+
+    { "type": "wokwi-resistor", "id": "r1", "top": 210, "left": 180, "rotate": 90, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 210, "left": 250, "rotate": 90, "attrs": { "value": "2000" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 210, "left": 320, "rotate": 90, "attrs": { "value": "4000" } },
+    { "type": "wokwi-resistor", "id": "r4", "top": 210, "left": 390, "rotate": 90, "attrs": { "value": "10000" } },
+    { "type": "wokwi-resistor", "id": "r0", "top": 280, "left": 180, "attrs": { "value": "1000" } },
+
+    { "type": "wokwi-pushbutton", "id": "btn_demo", "top": 270, "left": -120, "attrs": { "color": "white", "label": "DEMO / ALARME" } }
+  ],
+  "connections": [
+    [ "oled1:VCC", "esp:3V3", "red", [ "v-10", "h-50", "v170" ] ],
+    [ "oled1:GND", "esp:GND.1", "black", [ "v-15", "h-65", "v340" ] ],
+    [ "oled1:SDA", "esp:21", "cyan", [ "v-20", "h110", "v250" ] ],
+    [ "oled1:SCL", "esp:22", "magenta", [ "v-25", "h120", "v230" ] ],
+
+    [ "esp:27", "r_bz:2", "orange", [ "h-60", "v-140" ] ],
+    [ "r_bz:1", "bz1:2", "orange", [ "v-20" ] ],
+    [ "bz1:1", "esp:GND.1", "black", [ "v280", "h90" ] ],
+
+    [ "esp:32", "r_led1:2", "red", [ "h-15", "v-90", "h215" ] ],
+    [ "r_led1:1", "led1:A", "red", [ "v0" ] ],
+    [ "led1:C", "esp:GND.2", "black", [ "v-30", "h-80", "v130" ] ],
+
+    [ "esp:33", "r_led2:2", "gold", [ "h-20", "v-105", "h290" ] ],
+    [ "r_led2:1", "led2:A", "gold", [ "v0" ] ],
+    [ "led2:C", "led1:C", "black", [ "v-20" ] ],
+
+    [ "esp:25", "r_led3:2", "green", [ "h-25", "v-120", "h365" ] ],
+    [ "r_led3:1", "led3:A", "green", [ "v0" ] ],
+    [ "led3:C", "led2:C", "black", [ "v-20" ] ],
+
+    [ "esp:26", "r_led4:2", "blue", [ "h-30", "v-135", "h440" ] ],
+    [ "r_led4:1", "led4:A", "blue", [ "v0" ] ],
+    [ "led4:C", "led3:C", "black", [ "v-20" ] ],
+
+    [ "esp:3V3", "btn1:1.l", "red", [ "h-10", "v-10", "h170" ] ],
+    [ "btn1:1.r", "btn2:1.l", "red", [ "v0" ] ],
+    [ "btn2:1.r", "btn3:1.l", "red", [ "v0" ] ],
+    [ "btn3:1.r", "btn4:1.l", "red", [ "v0" ] ],
+
+    [ "btn1:2.l", "r1:1", "purple", [ "v15" ] ],
+    [ "btn2:2.l", "r2:1", "purple", [ "v15" ] ],
+    [ "btn3:2.l", "r3:1", "purple", [ "v15" ] ],
+    [ "btn4:2.l", "r4:1", "purple", [ "v15" ] ],
+
+    [ "r1:2", "r0:1", "violet", [ "v25" ] ],
+    [ "r2:2", "r1:2", "violet", [ "v15", "h-70" ] ],
+    [ "r3:2", "r2:2", "violet", [ "v15", "h-70" ] ],
+    [ "r4:2", "r3:2", "violet", [ "v15", "h-70" ] ],
+    [ "r0:1", "esp:34", "violet", [ "h-20", "v-110", "h-175" ] ],
+    [ "r0:2", "esp:GND.3", "black", [ "h0", "v20", "h-140" ] ],
+
+    [ "esp:13", "btn_demo:1.r", "white", [ "h-40", "v30" ] ],
+    [ "btn_demo:2.r", "esp:GND.1", "black", [ "h30", "v-20" ] ]
+  ]
+}
