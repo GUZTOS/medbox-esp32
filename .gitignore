@@ -1,0 +1,17 @@
+# Arduino IDE / PlatformIO / VS Code
+build/
+.pio/
+.vscode/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Arquivos temporários
+*.log
+*.tmp
