@@ -15,21 +15,10 @@
 ## 1. Identificação do projeto
 
 - **Projeto:** MedBox — dispositivo de Tecnologia Assistiva (TA) para auxílio posológico de idosos em regime de polifarmácia.
-- **Disciplina:** Circuitos Elétricos I — Universidade Federal do Pará (UFPA / ITEC / FCT).
-- **Orientador:** Prof. Dr. Agostinho Luiz da Silva Castro.
-- **Empresa (Startup acadêmica):** Untitled Soluções em Engenharia e Tecnologia Assistiva Ltda.
+- **Contexto:** Protótipo da disciplina de Circuitos Elétricos I (UFPA).
 - **Plataforma:** ESP32 DevKit V1 (30 pinos) — C++ (Arduino Framework).
 - **Simulação:** Wokwi.
 - **Repositório:** <https://github.com/GUZTOS/medbox-esp32>
-
-### Equipe
-
-| Integrante | Matrícula | Função | E-mail Institucional |
-|---|---|---|---|
-| Augusto Célio Guimarães Costa Filho | 202507040001 | Software e Lógica de Processamento | augusto.costa@itec.ufpa.br |
-| Eduardo Gonçalves Turiel | 202507040010 | Aquisição de Materiais, Pesquisa e Montagem | [inserir-email@itec.ufpa.br] |
-| Oseias Monteiro da Rocha Neto | 202507040014 | Pesquisa Científica e Fundamentação Teórica | [inserir-email@itec.ufpa.br] |
-| Samuel Alves da Silva Santos | 202507040022 | Hardware, Circuitos e Montagem Física | [inserir-email@itec.ufpa.br] |
 
 ---
 
@@ -136,52 +125,37 @@ Antes de subir o firmware completo, valide o hardware na ordem abaixo em **Ferra
 
 ## 7. Como contribuir
 
-Evite realizar alterações diretamente na branch principal (`main`) sem testar na bancada.
+Repositório voltado à organização interna do firmware, testes de bancada, simulação e documentos do projeto.
 
-Antes de começar, atualize seu repositório local:
+### Onde organizar cada arquivo
+
+- `src/medbox_7dias/` — código principal que vai gravado no ESP32.
+- `tests/` — códigos isolados para validar componentes na bancada (LEDs, buzzer, OLED, botões) antes de levar para o firmware principal.
+- `simulation/wokwi-esp32/` — arquivos do circuito e código da simulação no Wokwi.
+- `docs/` — relatórios em PDF e materiais de apresentação.
+- `.github/` — prints do Wokwi e fotos da montagem usados no README.
+
+### Fluxo rápido de atualização
+
+1. Antes de começar a editar, sincronize a pasta local:
 
 ```bash
-git checkout main
 git pull origin main
 ```
 
-Crie uma branch específica para sua tarefa:
+2. Faça as alterações, salve os arquivos e teste na bancada (quando mexer em código).
+3. Envie o commit usando um dos prefixos abaixo para manter o histórico legível:
 
-```bash
-git checkout -b tipo/descricao-da-tarefa
-```
-
-Recomendamos os seguintes prefixos de commit:
-
-| Prefixo | Utilização |
+| Prefixo | Uso |
 |---|---|
-| `💡 [FEAT]: ` | Implementação de funcionalidades (firmware, interface web, alertas) |
-| `🛠️ [FIX]: ` | Correção de bugs de código ou ajustes de pinagem |
-| `📚 [DOCS]: ` | Alterações na documentação, README e relatórios |
-| `🔍 [REFACTOR]: ` | Refatoração de código sem mudança de comportamento |
-| `🚦 [TEST]: ` | Criação ou melhoria de códigos de teste de bancada e simulação |
-| `⚙️ [CHORE]: ` | Configurações de repositório, `.gitignore` e manutenção |
-
-Exemplos de branches:
-
-```bash
-git checkout -b feat/wifi-web-panel
-git checkout -b fix/buzzer-pin-d27
-git checkout -b test/oled-leds-bench
-git checkout -b docs/readme-and-reports
-```
-
-Exemplos de commits:
+| `💡 [FEAT]:` | Nova função no firmware ou no painel Wi-Fi |
+| `🛠️ [FIX]:` | Correção de bug ou ajuste de pinagem |
+| `🚦 [TEST]:` | Novos testes de bancada ou ajustes no Wokwi |
+| `📚 [DOCS]:` | Atualização do README, fotos ou relatórios |
+| `⚙️ [CHORE]:` | Organização de pastas e arquivos de configuração |
 
 ```bash
 git add .
-git commit -m "💡 [FEAT]: adds 7-day alarm firmware with OLED and Wi-Fi panel"
-```
-
-```bash
-git commit -m "🚦 [TEST]: adds bench test for 7 LEDs, OLED SSD1306 and buzzer"
-```
-
-```bash
-git commit -m "📚 [DOCS]: adds project README and technical reports"
+git commit -m "💡 [FEAT]: descrição curta da alteração"
+git push
 ```
